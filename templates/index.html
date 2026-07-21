@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>UNO Multiplayer LAN - Commercial Grade Offline Game</title>
+    <meta name="description" content="Play official UNO with friends over Local Wi-Fi or Mobile Hotspot without internet connection.">
+    
+    <!-- Mobile App / PWA Meta -->
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+
+    <div id="app" class="app-container">
+
+        <!-- Header / Status Bar -->
+        <header class="top-nav">
+            <div class="brand">
+                <span class="uno-logo-mini">UNO</span>
+                <span class="lan-badge"><i class="fa-solid fa-wifi"></i> LAN</span>
+            </div>
+            <div class="header-controls">
+                <button id="btn-sound-toggle" class="icon-btn" title="Toggle Sound">
+                    <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+                <div class="lan-ip-display" title="Host LAN IP Address">
+                    <i class="fa-solid fa-network-wired"></i> <span id="header-lan-ip">{{ lan_ip }}:{{ port }}</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- VIEW 1: HOME SCREEN -->
+        <section id="view-home" class="view active-view">
+            <div class="home-card glass-panel">
+                <div class="logo-wrapper">
+                    <div class="uno-3d-logo">
+                        <span class="u">U</span><span class="n">N</span><span class="o">O</span>
+                    </div>
+                    <p class="subtitle">Offline LAN Multiplayer Edition</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="input-player-name"><i class="fa-solid fa-user-astronaut"></i> Your Name</label>
+                    <input type="text" id="input-player-name" placeholder="Enter your player name..." maxlength="12" value="Player 1">
+                </div>
+
+                <!-- Avatar Selection -->
+                <div class="form-group">
+                    <label><i class="fa-solid fa-masks-theater"></i> Choose Avatar</label>
+                    <div class="avatar-selector">
+                        <div class="avatar-opt active" data-avatar="1">🦊</div>
+                        <div class="avatar-opt" data-avatar="2">🦁</div>
+                        <div class="avatar-opt" data-avatar="3">🐼</div>
+                        <div class="avatar-opt" data-avatar="4">🤖</div>
+                        <div class="avatar-opt" data-avatar="5">🐉</div>
+                        <div class="avatar-opt" data-avatar="6">🦄</div>
+                    </div>
+                </div>
+
+                <div class="home-actions">
+                    <button id="btn-install-app" class="btn btn-secondary hidden" style="border-color: var(--uno-yellow); color: var(--uno-yellow);">
+                        <i class="fa-solid fa-mobile-screen-button"></i> Install App
+                    </button>
+
+                    <button id="btn-create-room" class="btn btn-primary glow-btn">
+                        <i class="fa-solid fa-plus-circle"></i> Create Room
+                    </button>
+                    
+                    <div class="divider"><span>OR JOIN ROOM</span></div>
+
+                    <div class="join-box">
+                        <input type="text" id="input-room-code" placeholder="ROOM CODE" maxlength="4" style="text-transform:uppercase;">
+                        <button id="btn-join-room" class="btn btn-secondary">
+                            <i class="fa-solid fa-right-to-bracket"></i> Join
+                        </button>
+                    </div>
+                </div>
+
+                <div class="network-guide">
+                    <p><i class="fa-solid fa-circle-info"></i> Connect all devices to the same <strong>Mobile Hotspot</strong> or <strong>Wi-Fi Network</strong>!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: WAITING LOBBY -->
+        <section id="view-lobby" class="view">
+            <div class="lobby-card glass-panel">
+                <div class="lobby-header">
+                    <h2>Game Lobby</h2>
+                    <div class="room-code-badge">
+                        <span>ROOM CODE:</span>
+                        <strong id="lobby-code-display">----</strong>
+                        <button id="btn-copy-code" class="btn-icon-small" title="Copy Code">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="players-lobby-section">
+                    <h3>Players Connected (<span id="lobby-player-count">1</span>/10)</h3>
+                    <div id="lobby-player-grid" class="player-grid">
+                        <!-- Dynamic Player Cards inserted by JS -->
+                    </div>
+                </div>
+
+                <div class="lobby-footer">
+                    <button id="btn-leave-lobby" class="btn btn-danger">
+                        <i class="fa-solid fa-arrow-left"></i> Leave Room
+                    </button>
+                    <button id="btn-start-game" class="btn btn-success glow-btn hidden">
+                        <i class="fa-solid fa-play"></i> Start Game
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: MAIN GAME TABLE -->
+        <section id="view-game" class="view">
+            <div class="game-layout">
+
+                <!-- Table Center Info Bar -->
+                <div class="game-status-bar">
+                    <div class="active-color-badge" id="active-color-badge">
+                        COLOR: <span id="active-color-name">RED</span>
+                    </div>
+                    <div class="turn-status-message" id="game-status-message">
+                        Game Starting...
+                    </div>
+                    <div class="direction-badge" id="direction-badge" title="Play Direction">
+                        <i id="direction-icon" class="fa-solid fa-rotate-right"></i>
+                    </div>
+                </div>
+
+                <!-- Opponents Table Oval Seating Area -->
+                <div id="opponents-ring" class="opponents-ring">
+                    <!-- Dynamic Opponent Seats inserted by JS -->
+                </div>
+
+                <!-- Center Play Area (Draw & Discard Piles) -->
+                <div class="center-play-area">
+                    <!-- Draw Deck Stack -->
+                    <div id="draw-deck" class="deck-pile draw-pile glow-interactive" title="Click to Draw Card">
+                        <div class="card-back-design">
+                            <span class="card-back-logo">UNO</span>
+                        </div>
+                        <div class="deck-counter-badge" id="deck-counter">108</div>
+                    </div>
+
+                    <!-- Discard Pile -->
+                    <div id="discard-pile" class="deck-pile discard-pile">
+                        <div id="top-card-element" class="uno-card card-red">
+                            <div class="card-corner top-left">7</div>
+                            <div class="card-center">7</div>
+                            <div class="card-corner bottom-right">7</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating Game Actions (UNO Callout & Pass) -->
+                <div class="action-dock">
+                    <button id="btn-call-uno" class="btn-uno-flame glow-pulse" title="Call UNO!">
+                        <i class="fa-solid fa-fire-flame-curved"></i> UNO!
+                    </button>
+                    <button id="btn-pass-turn" class="btn btn-secondary hidden">
+                        <i class="fa-solid fa-forward"></i> Pass Turn
+                    </button>
+                </div>
+
+                <!-- Current Player Hand Container -->
+                <div class="player-hand-container">
+                    <div class="player-hand-header">
+                        <span>YOUR HAND (<span id="hand-count">0</span>)</span>
+                    </div>
+                    <div id="player-hand" class="cards-fan-layout">
+                        <!-- Dynamic Player Cards -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- MODAL 1: WILD COLOR PICKER -->
+        <div id="modal-color-picker" class="modal-overlay hidden">
+            <div class="modal-content glass-panel glow-border">
+                <h3>Select Next Color</h3>
+                <p>Choose a color for the discard pile:</p>
+                <div class="color-options-grid">
+                    <button class="color-opt color-opt-red" data-color="red">
+                        <i class="fa-solid fa-fire"></i> Red
+                    </button>
+                    <button class="color-opt color-opt-blue" data-color="blue">
+                        <i class="fa-solid fa-droplet"></i> Blue
+                    </button>
+                    <button class="color-opt color-opt-green" data-color="green">
+                        <i class="fa-solid fa-leaf"></i> Green
+                    </button>
+                    <button class="color-opt color-opt-yellow" data-color="yellow">
+                        <i class="fa-solid fa-bolt"></i> Yellow
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL 2: GAME OVER / SCOREBOARD -->
+        <div id="modal-winner" class="modal-overlay hidden">
+            <div class="modal-content glass-panel winner-panel">
+                <div class="trophy-icon">🏆</div>
+                <h2 id="winner-title">Winner!</h2>
+                <p id="winner-name-subtitle">Alice has emptied their hand!</p>
+
+                <div class="scoreboard-container">
+                    <h3>Round Scores</h3>
+                    <table class="scoreboard-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player</th>
+                                <th>Round Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scoreboard-body">
+                            <!-- Dynamic score rows -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="modal-actions">
+                    <button id="btn-rematch" class="btn btn-success glow-btn hidden">
+                        <i class="fa-solid fa-rotate-right"></i> Play Rematch
+                    </button>
+                    <button id="btn-exit-game" class="btn btn-danger">
+                        <i class="fa-solid fa-house"></i> Exit to Lobby
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notifications Container -->
+        <div id="toast-container" class="toast-container"></div>
+
+    </div>
+
+    <!-- Socket.IO Client Library (Bundled locally for 100% offline LAN play) -->
+    <script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+
+    <!-- Game Audio Synthesizer -->
+    <script src="{{ url_for('static', filename='js/audio.js') }}"></script>
+
+    <!-- Game Socket.IO & UI Logic -->
+    <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+
+    <!-- Service Worker Registration for Mobile PWA / APK -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(reg => console.log('PWA ServiceWorker registered:', reg.scope))
+                    .catch(err => console.log('ServiceWorker registration failed:', err));
+            });
+        }
+    </script>
+</body>
+</html>

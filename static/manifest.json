@@ -1,0 +1,24 @@
+{
+  "name": "UNO LAN Multiplayer",
+  "short_name": "UNO LAN",
+  "description": "Professional Offline UNO LAN Multiplayer Game for Mobile Hotspots and Wi-Fi",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

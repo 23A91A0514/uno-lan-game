@@ -1,0 +1,17 @@
+{
+  "appId": "com.unolan.game",
+  "appName": "UNO LAN Multiplayer",
+  "webDir": "static",
+  "bundledWebRuntime": false,
+  "server": {
+    "cleartext": true,
+    "allowNavigation": [
+      "*"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  }
+}
